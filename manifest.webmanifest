@@ -1,0 +1,29 @@
+{
+ "name": "DALU MAPP",
+ "short_name": "DALU MAPP",
+ "description": "Visti e legalizzazione dei documenti in 170 Paesi.",
+ "lang": "it",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#eaf3f8",
+ "theme_color": "#246676",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

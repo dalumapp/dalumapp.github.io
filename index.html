@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>DALU MAPP</title>
+<link rel="icon" href="favicon-32.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#246676">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="DALU MAPP: visti e legalizzazione dei documenti in 170 Paesi, dal sito agenziavistidalu.it.">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+@font-face{font-family:'Libre Baskerville';font-weight:700;font-display:swap;src:url(fonts/libre-baskerville-700.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-weight:400;font-display:swap;src:url(fonts/source-sans-3-400.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-weight:600;font-display:swap;src:url(fonts/source-sans-3-600.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-weight:700;font-display:swap;src:url(fonts/source-sans-3-700.woff2) format('woff2')}
+/* VOICE: reassuring travel-desk utility, quick and clear
+   IDEA: the agency's own globe from the logo, with a yellow pin on each country it covers
+   PICTURE: full-screen 3D globe, blue oceans, covered countries in logo yellow
+   COLOUR and TYPE: teal #246676 ink, blue #056ced, yellow #efb513; Libre Baskerville wordmark, Source Sans 3 text
+   LAYOUT: globe fills the screen; top bar with search; zoom column right; sheet bottom (mobile) / side panel (desktop) */
+:root{color-scheme:light dark;
+ --teal:#246676;--blue:#056ced;--yel:#efb513;--yel-d:#c98f00;
+ --bg:light-dark(#eaf3f8,#0a1f27);--bg2:light-dark(#d4e7f2,#0f2c37);
+ --card:light-dark(#ffffff,#123642);--ink:light-dark(#163f4a,#e6f1f4);--soft:light-dark(#557784,#9fbcc5);
+ --line:light-dark(#d5e3e9,#24505d);--shadow:0 8px 30px light-dark(rgba(20,60,80,.18),rgba(0,0,0,.45));
+ --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 40%,var(--bg) 0%,var(--bg2) 100%);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+#globe{position:fixed;inset:0;touch-action:none}
+#pins{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.pin{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px 0 4px;border:0;background:none;transform-origin:0 50%;will-change:transform}
+.pin .dot{width:18px;height:18px;border-radius:50%;background:var(--teal);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);flex:none}
+.pin .lb{font-size:13px;font-weight:700;color:#0e3440;background:rgba(255,255,255,.92);padding:2px 8px;border-radius:10px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.far .pin:not(.cl) .lb{display:none}
+.far .pin:not(.cl){padding-right:4px}
+.pin.cl .lb{display:none}
+.pin.cl .dot{width:32px;height:32px;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--teal);background:#fff;border:3px solid var(--teal)}
+.pin.sel .dot{background:var(--blue);transform:scale(1.2)}
+.pin:hover .lb,.pin:focus-visible .lb{background:#fff;color:var(--blue)}
+/* top bar */
+.top{position:fixed;top:calc(10px + var(--safe-t));left:12px;right:12px;display:flex;gap:10px;align-items:center;z-index:5}
+.brand{display:flex;align-items:center;gap:8px;background:var(--card);padding:5px 12px 5px 5px;border-radius:14px;box-shadow:var(--shadow);flex:none}
+.brand img{width:34px;height:34px;border-radius:8px}
+.brand b{font:700 15px/1 "Libre Baskerville",serif;color:var(--teal);letter-spacing:.02em}
+:root[data-theme=dark] .brand b{color:#9fd3e0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .brand b{color:#9fd3e0}}
+.search{position:relative;flex:1;max-width:380px}
+@media(max-width:520px){.brand b{display:none}.brand{padding:5px}}
+.search input{width:100%;height:46px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 14px 0 40px;font-size:16px;box-shadow:var(--shadow)}
+.search svg{position:absolute;left:13px;top:14px;width:18px;height:18px;color:var(--soft)}
+.sugg{position:absolute;top:52px;left:0;right:0;background:var(--card);border-radius:14px;box-shadow:var(--shadow);list-style:none;margin:0;padding:6px;max-height:50vh;overflow:auto;display:none}
+.sugg.on{display:block}
+.sugg button{display:flex;justify-content:space-between;width:100%;min-height:44px;border:0;background:none;border-radius:10px;padding:0 12px;text-align:left;align-items:center}
+.sugg button:hover,.sugg button.act{background:var(--bg)}
+.sugg small{color:var(--soft)}
+.tb{height:46px;min-width:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;padding:0 12px;font-weight:600}
+.tb svg{width:20px;height:20px}
+.tb .t{display:none}
+@media(min-width:760px){.tb .t{display:inline;margin-left:6px}.tb.wide{display:flex;align-items:center}}
+/* zoom controls */
+.zoom{position:fixed;right:12px;bottom:calc(24px + var(--safe-b));display:flex;flex-direction:column;gap:8px;z-index:4;transition:transform .3s}
+.zoom button{width:48px;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center}
+.zoom svg{width:22px;height:22px}
+.lgopen .hint{opacity:0;pointer-events:none}
+.legend{position:fixed;left:12px;bottom:calc(24px + var(--safe-b));z-index:4;background:var(--card);border-radius:16px;box-shadow:var(--shadow);max-width:280px;transition:opacity .3s}
+.lg-t{display:none;min-height:44px;border:0;background:none;font-weight:700;padding:0 14px}
+.lg-b{padding:12px}
+.lg-b h4{margin:0 0 6px;font-size:14px;color:var(--soft)}
+.lg-r{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;border:0;background:none;border-radius:10px;padding:0 8px;text-align:left;font-size:15px}
+.lg-r:hover{background:var(--bg)}.lg-r[aria-pressed=true]{background:var(--bg);font-weight:700;outline:2px solid var(--blue)}
+.lg-r i{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.15)}
+.lg-r small{margin-left:auto;color:var(--soft)}
+.lg-n{font-size:13px;color:var(--soft);margin:8px 4px 0}
+.chip .sw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--cc);margin-right:6px;vertical-align:1px}
+@media(max-width:759px){.lg-t{display:block}.lg-b{display:none}.legend.open .lg-b{display:block}.legend{bottom:calc(24px + var(--safe-b));max-width:calc(100% - 90px)}body.pop .legend{opacity:0;pointer-events:none}}
+@media(min-width:760px){.hint{left:auto;right:76px;transform:none}}
+.hint{position:fixed;left:50%;bottom:calc(26px + var(--safe-b));transform:translateX(-50%);background:var(--card);padding:10px 16px;border-radius:999px;box-shadow:var(--shadow);font-size:14px;color:var(--soft);z-index:3;white-space:nowrap;transition:opacity .4s}
+.hint b{color:var(--ink)}
+.demo{position:fixed;left:12px;bottom:calc(84px + var(--safe-b));font-size:13px;color:var(--soft);max-width:220px;z-index:3}
+@media(max-width:759px){.hint{bottom:calc(84px + var(--safe-b));white-space:normal;width:max-content;max-width:calc(100% - 100px);left:12px;transform:none;text-align:left}.demo{bottom:calc(150px + var(--safe-b))}}
+/* sheet / panel */
+.panel{position:fixed;z-index:6;background:var(--card);box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:760px){.panel{top:calc(68px + var(--safe-t));right:12px;bottom:12px;width:min(420px,40vw);border-radius:18px;transform:translateX(calc(100% + 24px))}.panel.on{transform:none}body.pop .zoom{transform:translateX(calc(-1 * min(420px,40vw) - 12px))}}
+@media(max-width:759px){.panel{left:0;right:0;bottom:0;max-height:78vh;border-radius:20px 20px 0 0;transform:translateY(105%);padding-bottom:var(--safe-b)}.panel.on{transform:none}body.pop .zoom,body.pop .hint{opacity:0;pointer-events:none}}
+.grip{display:none}
+@media(max-width:759px){.grip{display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 0;flex:none}}
+.ph{display:flex;align-items:flex-start;gap:10px;padding:14px 16px 10px 20px;border-bottom:1px solid var(--line)}
+.ph h2{font:700 24px/1.15 "Libre Baskerville",serif;margin:4px 0 2px;flex:1;text-wrap:balance}
+.ph p{margin:0;color:var(--soft);font-size:14px}
+.x{width:44px;height:44px;border-radius:12px;border:0;background:var(--bg);display:grid;place-items:center;flex:none}
+.pb{overflow:auto;padding:14px 20px 20px;overscroll-behavior:contain}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chip{border-radius:12px;padding:8px 12px;background:var(--bg);font-size:14px}
+.chip span{display:block;color:var(--soft);font-size:13px}
+.chip b{font-size:15px}
+.chip.y{background:color-mix(in srgb,var(--yel) 22%,var(--card))}
+.sec{border-top:1px solid var(--line);padding:12px 0}
+.sec h3{margin:0 0 6px;font-size:17px;display:flex;align-items:center;gap:8px}
+.sec h3 i{width:10px;height:10px;border-radius:50%;background:var(--yel);display:inline-block}
+.sec p,.sec li{font-size:16px}
+.sec ul{padding-left:20px;margin:6px 0}
+.sec h4{margin:16px 0 4px;font-size:16px}
+.site a{color:var(--blue);font-weight:600}.site li{margin:2px 0}.site table{border-collapse:collapse;width:100%;font-size:15px}.site td,.site th{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}.site{overflow-wrap:anywhere}
+.cta{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;background:var(--blue);color:#fff;font-weight:700;text-decoration:none;margin:12px 0 10px}
+.cta:hover{filter:brightness(1.08)}
+.fine{font-size:13px;color:var(--soft);margin:0}
+.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--bg) 0%,var(--line) 50%,var(--bg) 100%);background-size:200% 100%;animation:sh 1.2s infinite;margin:10px 0}
+@keyframes sh{to{background-position:-200% 0}}
+.warn{display:flex;gap:12px;align-items:flex-start;background:light-dark(#fff4d6,#3a2c05);border:2px solid var(--yel);border-left-width:6px;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:light-dark(#5a3d00,#ffe6a3)}
+.warn>svg{width:26px;height:26px;flex:none;color:#d98e00;margin-top:2px}
+.warn strong{display:block;font-size:15px;text-transform:uppercase;letter-spacing:.02em}
+.warn p{margin:2px 0 0;font-size:15px;font-weight:600}
+.warn p.warn2{font-weight:400;margin-top:10px;font-size:14px}
+.upd{margin-top:10px;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--yel);color:#3d2900;font-weight:800;font-size:14px;letter-spacing:.03em;box-shadow:0 2px 0 #b98400}
+.upd:hover{filter:brightness(1.05)}.upd:active{transform:translateY(1px);box-shadow:none}
+.upd.busy{opacity:.75;cursor:progress}
+.upd-msg{font-weight:400!important;font-size:14px!important}
+.upd-msg:empty{display:none}
+.empty{background:var(--bg);border-radius:14px;padding:14px;margin:4px 0 8px}
+.list button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:0 4px;font-size:17px}
+.lh{font-size:14px;color:var(--soft);font-weight:700;margin:14px 0 2px}.lh:first-child{margin-top:0}
+.list button small{color:var(--soft);font-size:13px}
+/* scrim for mobile sheet */
+.scrim{position:fixed;inset:0;background:rgba(5,25,35,.25);z-index:5;opacity:0;pointer-events:none;transition:opacity .3s}
+@media(max-width:759px){body.pop .scrim{opacity:1;pointer-events:auto}}
+/* splash */
+.splash{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px;transition:opacity .5s}
+.splash.off{opacity:0;pointer-events:none}
+.splash img{width:min(180px,40vw);height:auto;border-radius:24px;box-shadow:var(--shadow);animation:fl 2.4s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-6px)}}
+.splash h1{font:700 clamp(28px,6vw,40px)/1.05 "Libre Baskerville",serif;color:var(--teal);margin:22px 0 6px}
+:root[data-theme=dark] .splash h1{color:#9fd3e0}
+.splash p{margin:0 auto;max-width:34ch;color:var(--soft)}
+.bar{width:min(260px,70vw);height:6px;border-radius:3px;background:var(--line);margin:22px auto 8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--yel);transition:width .4s}
+.step{font-size:14px;color:var(--soft)}
+/* coach marks */
+.coach{position:fixed;inset:0;z-index:15;background:rgba(5,25,35,.55);display:none;place-items:center;padding:20px}
+.coach.on{display:grid}
+.cc{background:var(--card);border-radius:20px;max-width:380px;width:100%;padding:22px;box-shadow:var(--shadow)}
+.cc svg.ill{width:100%;height:120px;margin-bottom:8px}
+.cc h2{font:700 21px/1.2 "Libre Baskerville",serif;margin:0 0 6px}
+.cc p{margin:0 0 16px;color:var(--soft)}
+.cf{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--yel)}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:0;background:var(--blue);color:#fff;font-weight:700}
+.btn.ghost{background:none;color:var(--soft)}
+.off{position:fixed;top:calc(66px + var(--safe-t));left:50%;transform:translateX(-50%);background:#7a4b00;color:#fff;padding:8px 14px;border-radius:12px;font-size:14px;z-index:7;display:none}
+.off.on{display:block}
+.tip{position:fixed;z-index:4;pointer-events:none;background:var(--card);padding:6px 10px;border-radius:10px;font-size:14px;font-weight:600;box-shadow:var(--shadow);display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="splash" id="splash" role="status" aria-live="polite">
+ <div>
+  <img src="icon-512.png" alt="Logo DALU MAPP" width="180" height="180">
+  <h1>DALU MAPP</h1>
+  <p>Visti e legalizzazione dei documenti in 170 Paesi del mondo, sempre aggiornati.</p>
+  <div class="bar"><i id="barI"></i></div>
+  <div class="step" id="step">Preparo il globo…</div>
+ </div>
+</div>
+
+<div id="globe" aria-label="Globo interattivo: trascina per ruotare, pizzica o usa i pulsanti per lo zoom"></div>
+<div id="pins"></div>
+<div class="tip" id="tip"></div>
+
+<header class="top">
+ <div class="brand"><img src="icon-192.png" alt=""><b>DALU MAPP</b></div>
+ <div class="search">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+  <input id="q" type="search" placeholder="Cerca un Paese" autocomplete="off" aria-label="Cerca un Paese">
+  <ul class="sugg" id="sugg" role="listbox"></ul>
+ </div>
+ <button class="tb wide" id="listBtn" aria-label="Elenco dei Paesi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span class="t">Elenco</span></button>
+ <button class="tb" id="helpBtn" aria-label="Come funziona"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
+</header>
+<div class="off" id="off">Sei offline: mostro i dati dell'ultimo aggiornamento scaricato.</div>
+
+<div class="zoom" role="group" aria-label="Zoom">
+ <button id="zin" aria-label="Ingrandisci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+ <button id="zout" aria-label="Riduci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+ <button id="home" aria-label="Torna alla vista iniziale"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg></button>
+</div>
+<div class="legend" id="legend"><button class="lg-t" id="lgT" aria-expanded="false">Legenda e filtri</button><div class="lg-b" id="lgB"></div></div>
+<div class="hint" id="hint"><b>Tocca un Paese colorato</b> per vedere visti e legalizzazioni</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="panel" aria-live="polite" aria-label="Scheda Paese">
+ <div class="grip"></div>
+ <div class="ph"><div style="flex:1"><p id="pk">Scheda Paese</p><h2 id="pt">—</h2><p id="pm"></p></div><button class="x" id="px" aria-label="Chiudi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="pb" id="pb"></div>
+</aside>
+
+<div class="coach" id="coach" role="dialog" aria-modal="true" aria-labelledby="ch">
+ <div class="cc">
+  <div id="cill"></div>
+  <h2 id="ch"></h2><p id="cp"></p>
+  <div class="cf"><div class="dots" id="cd"><i></i><i></i><i></i></div><div><button class="btn ghost" id="cs">Salta</button><button class="btn" id="cn">Avanti</button></div></div>
+ </div>
+</div>
+
+<script src="lib/topojson-client.min.js"></script>
+<script src="lib/globe.gl.min.js"></script>
+<script>
+{
+/* ---------- CONFIG ---------- */
+const SITE='https://www.agenziavistidalu.it';
+const CONTACT=SITE+'/';
+// Paesi coperti, uniti dalle due sezioni del sito (Visti e Legalizzazione documenti).
+// v = pagina Visti, l = pagina Legalizzazioni, iso = codice per colorare il territorio, sch = area Schengen
+const COUNTRIES=[{"id":"afghanistan","name":"Afghanistan","lat":33.84,"lng":66,"iso":"004","v":"afghanistan","l":"afghanistan"},{"id":"albania","name":"Albania","lat":41.14,"lng":20.05,"iso":"008","l":"albania"},{"id":"algeria","name":"Algeria","lat":28.16,"lng":2.62,"iso":"012","v":"algeria","l":"algeria"},{"id":"angola","name":"Angola","lat":-12.33,"lng":17.56,"iso":"024","v":"angola","l":"angola"},{"id":"antigua-e-barbuda","name":"Antigua e Barbuda","lat":17.08,"lng":-61.79,"iso":"028","v":"antigua-e-barbuda"},{"id":"arabia-saudita","name":"Arabia Saudita","lat":24.12,"lng":44.54,"iso":"682","v":"arabia-saudita","l":"arabia-saudita"},{"id":"argentina","name":"Argentina","lat":-35.18,"lng":-65.16,"iso":"032","l":"argentina"},{"id":"armenia","name":"Armenia","lat":40.29,"lng":44.93,"iso":"051","v":"armenia","l":"armenia"},{"id":"australia","name":"Australia","lat":-12.43,"lng":123.58,"iso":"036","v":"australia","l":"australia"},{"id":"austria","name":"Austria","lat":47.59,"lng":14.13,"iso":"040","l":"austria","sch":1},{"id":"azerbaijan","name":"Azerbaijan","lat":40.34,"lng":47.66,"iso":"031","v":"azerbaijan","l":"azerbaijan"},{"id":"bahrein","name":"Bahrein","lat":26.05,"lng":50.55,"iso":"048","v":"bahrein","l":"bahrein"},{"id":"bangladesh","name":"Bangladesh","lat":23.9,"lng":90.22,"iso":"050","v":"bangladesh","l":"bangladesh"},{"id":"belgio","name":"Belgio","lat":50.64,"lng":4.64,"iso":"056","l":"belgio","sch":1},{"id":"belize","name":"Belize","lat":17.2,"lng":-88.72,"iso":"084","l":"belize"},{"id":"benin","name":"Benin","lat":9.64,"lng":2.33,"iso":"204","v":"benin","l":"benin"},{"id":"bielorussia","name":"Bielorussia","lat":53.53,"lng":28.03,"iso":"112","v":"bielorussia","l":"bielorussia"},{"id":"bolivia","name":"Bolivia","lat":-16.71,"lng":-64.69,"iso":"068","v":"bolivia","l":"bolivia"},{"id":"brasile","name":"Brasile","lat":-10.84,"lng":-53.12,"iso":"076","v":"brasile","l":"brasile"},{"id":"bulgaria","name":"Bulgaria","lat":42.77,"lng":25.22,"iso":"100","l":"bulgaria","sch":1},{"id":"burkina-faso","name":"Burkina Faso","lat":12.27,"lng":-1.75,"iso":"854","v":"burkina-faso","l":"burkina-faso"},{"id":"burundi","name":"Burundi","lat":-3.36,"lng":29.88,"iso":"108","v":"burundi","l":"burundi"},{"id":"cambogia","name":"Cambogia","lat":12.72,"lng":104.91,"iso":"116","v":"cambogia","l":"cambogia"},{"id":"camerun","name":"Camerun","lat":5.69,"lng":12.74,"iso":"120","v":"camerun","l":"camerun"},{"id":"canada","name":"Canada","lat":57,"lng":-100,"iso":"124","v":"canada","l":"canada"},{"id":"capo-verde","name":"Capo Verde","lat":15.08,"lng":-23.64,"iso":"132","v":"capo-verde","l":"capo-verde"},{"id":"ciad","name":"Ciad","lat":15.33,"lng":18.65,"iso":"148","v":"ciad"},{"id":"cile","name":"Cile","lat":-33.5,"lng":-70.8,"iso":"152","v":"cile","l":"cile"},{"id":"cina","name":"Cina","lat":34.5,"lng":103.5,"iso":"156","v":"cina","l":"cina"},{"id":"cipro","name":"Cipro","lat":34.92,"lng":33.01,"iso":"196","l":"cipro"},{"id":"colombia","name":"Colombia","lat":3.91,"lng":-73.08,"iso":"170","v":"colombia","l":"colombia"},{"id":"congo","name":"Congo (Brazzaville)","lat":-0.84,"lng":15.22,"iso":"178","v":"congo","l":"repubblica-del-congo-brazzaville"},{"id":"corea-del-nord","name":"Corea del Nord","lat":40.15,"lng":127.19,"iso":"408","v":"corea-del-nord","l":"corea-del-nord"},{"id":"corea-del-sud","name":"Corea del Sud","lat":36.46,"lng":127.87,"iso":"410","v":"corea-del-sud","l":"corea-del-sud"},{"id":"costa-rica","name":"Costa Rica","lat":9.98,"lng":-84.19,"iso":"188","v":"costa-rica","l":"costa-rica"},{"id":"costa-d-avorio","name":"Costa d'Avorio","lat":7.63,"lng":-5.57,"iso":"384","v":"costa-d-avorio","l":"costa-davorio"},{"id":"croazia","name":"Croazia","lat":45.6,"lng":16.2,"iso":"191","l":"croazia","sch":1},{"id":"cuba","name":"Cuba","lat":21.61,"lng":-78.94,"iso":"192","v":"cuba","l":"cuba"},{"id":"danimarca","name":"Danimarca","lat":56,"lng":9.3,"iso":"208","l":"danimarca","sch":1},{"id":"ecuador","name":"Ecuador","lat":-1.45,"lng":-78.39,"iso":"218","v":"ecuador","l":"ecuador"},{"id":"egitto","name":"Egitto","lat":26.5,"lng":29.86,"iso":"818","v":"egitto","l":"egitto"},{"id":"el-salvador","name":"El Salvador","lat":13.74,"lng":-88.87,"iso":"222","l":"el-salvador"},{"id":"emirati-arabi","name":"Emirati Arabi","lat":23.9,"lng":54.31,"iso":"784","v":"emirati-arabi","l":"emirati-arabi"},{"id":"eritrea","name":"Eritrea","lat":15.36,"lng":38.84,"iso":"232","v":"eritrea","l":"eritrea"},{"id":"estonia","name":"Estonia","lat":58.69,"lng":25.83,"iso":"233","l":"estonia","sch":1},{"id":"etiopia","name":"Etiopia","lat":8.62,"lng":39.6,"iso":"231","v":"etiopia","l":"etiopia"},{"id":"filippine","name":"Filippine","lat":12.5,"lng":122.5,"iso":"608","v":"filippine","l":"filippine"},{"id":"finlandia","name":"Finlandia","lat":64.5,"lng":26.28,"iso":"246","l":"finlandia","sch":1},{"id":"francia","name":"Francia","lat":46.6,"lng":2.4,"iso":"250","l":"francia","sch":1},{"id":"gabon","name":"Gabon","lat":-0.59,"lng":11.79,"iso":"266","v":"gabon","l":"gabon"},{"id":"gambia","name":"Gambia","lat":13.45,"lng":-15.4,"iso":"270","v":"gambia"},{"id":"georgia","name":"Georgia","lat":42.17,"lng":43.51,"iso":"268","v":"georgia","l":"georgia"},{"id":"germania","name":"Germania","lat":51.09,"lng":10.37,"iso":"276","l":"germania","sch":1},{"id":"ghana","name":"Ghana","lat":7.95,"lng":-1.22,"iso":"288","v":"ghana","l":"ghana"},{"id":"giamaica","name":"Giamaica","lat":18.16,"lng":-77.31,"iso":"388","v":"giamaica","l":"giamaica"},{"id":"giappone","name":"Giappone","lat":36.5,"lng":138.5,"iso":"392","v":"giappone","l":"giappone"},{"id":"gibuti","name":"Gibuti","lat":11.75,"lng":42.56,"iso":"262","v":"gibuti"},{"id":"giordania","name":"Giordania","lat":31.25,"lng":36.77,"iso":"400","v":"giordania","l":"giordania"},{"id":"gran-bretagna","name":"Gran Bretagna","lat":53,"lng":-1.8,"iso":"826","v":"gran-bretagna"},{"id":"guatemala","name":"Guatemala","lat":15.69,"lng":-90.37,"iso":"320","v":"guatemala","l":"guatemala"},{"id":"guinea-bissau","name":"Guinea Bissau","lat":12.06,"lng":-14.92,"iso":"624","v":"guinea-bissau","l":"guinea-bissau"},{"id":"guinea-conakry","name":"Guinea Conakry","lat":10.44,"lng":-10.94,"iso":"324","v":"guinea-conakry","l":"guinea-conakry"},{"id":"guinea-equatoriale","name":"Guinea Equatoriale","lat":1.57,"lng":10.47,"iso":"226","v":"guinea-equatoriale","l":"guinea-equatoriale"},{"id":"haiti","name":"Haiti","lat":18.93,"lng":-72.68,"iso":"332","v":"haiti","l":"haiti"},{"id":"honduras","name":"Honduras","lat":14.82,"lng":-86.62,"iso":"340","v":"honduras","l":"honduras"},{"id":"hong-kong","name":"Hong Kong","lat":22.35,"lng":114.15,"iso":"344","v":"hong-kong","l":"hong-kong"},{"id":"india","name":"India","lat":22.91,"lng":79.59,"iso":"356","v":"india","l":"india"},{"id":"indonesia","name":"Indonesia","lat":-1.0,"lng":114.0,"iso":"360","v":"indonesia","l":"indonesia"},{"id":"iran","name":"Iran","lat":32.58,"lng":54.27,"iso":"364","v":"iran","l":"iran"},{"id":"iraq","name":"Iraq","lat":33.04,"lng":43.74,"iso":"368","v":"iraq","l":"iraq"},{"id":"irlanda","name":"Irlanda","lat":53.17,"lng":-8.13,"iso":"372","v":"irlanda","l":"irlanda"},{"id":"islanda","name":"Islanda","lat":65,"lng":-18.57,"iso":"352","l":"islanda","sch":1},{"id":"israele","name":"Israele","lat":31.2,"lng":34.9,"iso":"376","v":"israele","l":"israele"},{"id":"kazakistan","name":"Kazakistan","lat":48.16,"lng":67.29,"iso":"398","v":"kazakistan","l":"kazakistan"},{"id":"kenya","name":"Kenya","lat":0.6,"lng":37.8,"iso":"404","v":"kenya","l":"kenya"},{"id":"kirghizistan","name":"Kirghizistan","lat":41.46,"lng":74.53,"iso":"417","v":"kirghizistan","l":"kirghizistan"},{"id":"kurdistan","name":"Kurdistan","lat":36.4,"lng":44.4,"v":"kurdistan"},{"id":"kuwait","name":"Kuwait","lat":29.3,"lng":47.6,"iso":"414","v":"kuwait","l":"kuwait"},{"id":"laos","name":"Laos","lat":18.5,"lng":103.74,"iso":"418","v":"laos"},{"id":"lesotho","name":"Lesotho","lat":-29.58,"lng":28.23,"iso":"426","v":"lesotho","l":"lesotho"},{"id":"lettonia","name":"Lettonia","lat":56.85,"lng":24.91,"iso":"428","l":"lettonia","sch":1},{"id":"libano","name":"Libano","lat":33.9,"lng":35.8,"iso":"422","v":"libano","l":"libano"},{"id":"liberia","name":"Liberia","lat":6.45,"lng":-9.32,"iso":"430","v":"liberia","l":"liberia"},{"id":"libia","name":"Libia","lat":27.03,"lng":18.01,"iso":"434","v":"libia","l":"libia"},{"id":"lituania","name":"Lituania","lat":55.33,"lng":23.89,"iso":"440","l":"lituania","sch":1},{"id":"lussemburgo","name":"Lussemburgo","lat":49.8,"lng":6.1,"iso":"442","l":"lussemburgo","sch":1},{"id":"macao","name":"Macao","lat":22.17,"lng":113.55,"iso":"446","v":"macao","l":"macao"},{"id":"macedonia","name":"Macedonia","lat":41.6,"lng":21.68,"iso":"807","l":"macedonia"},{"id":"madagascar","name":"Madagascar","lat":-19.38,"lng":46.7,"iso":"450","v":"madagascar","l":"madagascar"},{"id":"malawi","name":"Malawi","lat":-13.22,"lng":34.29,"iso":"454","v":"malawi","l":"malawi"},{"id":"maldive","name":"Maldive","lat":4.2,"lng":73.5,"iso":"462","v":"maldive","l":"maldive"},{"id":"malesia","name":"Malesia","lat":4.0,"lng":102.0,"iso":"458","v":"malesia","l":"malesia"},{"id":"mali","name":"Mali","lat":17.35,"lng":-3.54,"iso":"466","v":"mali","l":"mali"},{"id":"malta","name":"Malta","lat":35.9,"lng":14.4,"iso":"470","l":"malta","sch":1},{"id":"marocco","name":"Marocco","lat":31.8,"lng":-7.1,"iso":"504","v":"marocco","l":"marocco"},{"id":"martinica","name":"Martinica","lat":14.64,"lng":-61.02,"iso":"474","l":"martinica"},{"id":"mauritania","name":"Mauritania","lat":20.26,"lng":-10.35,"iso":"478","v":"mauritania","l":"mauritania"},{"id":"mauritius","name":"Mauritius","lat":-20.28,"lng":57.57,"iso":"480","v":"mauritius","l":"mauritius"},{"id":"messico","name":"Messico","lat":23.94,"lng":-102.51,"iso":"484","v":"messico","l":"messico"},{"id":"moldavia","name":"Moldavia","lat":47.19,"lng":28.46,"iso":"498","v":"moldavia","l":"moldavia"},{"id":"mongolia","name":"Mongolia","lat":46.83,"lng":103.05,"iso":"496","v":"mongolia","l":"mongolia"},{"id":"montenegro","name":"Montenegro","lat":42.79,"lng":19.24,"iso":"499","l":"montenegro"},{"id":"mozambico","name":"Mozambico","lat":-17.5,"lng":35.5,"iso":"508","v":"mozambico","l":"mozambico"},{"id":"myanmar-birmania","name":"Myanmar (Birmania)","lat":21.22,"lng":96.49,"iso":"104","v":"myanmar-birmania","l":"myanmar"},{"id":"namibia","name":"Namibia","lat":-22.13,"lng":17.21,"iso":"516","v":"namibia","l":"namibia"},{"id":"nepal","name":"Nepal","lat":28.25,"lng":83.92,"iso":"524","v":"nepal","l":"nepal"},{"id":"nicaragua","name":"Nicaragua","lat":12.85,"lng":-85.03,"iso":"558","v":"nicaragua","l":"nicaragua"},{"id":"niger","name":"Niger","lat":17.42,"lng":9.39,"iso":"562","v":"niger","l":"niger"},{"id":"nigeria","name":"Nigeria","lat":9.6,"lng":8.09,"iso":"566","v":"nigeria","l":"nigeria"},{"id":"norvegia","name":"Norvegia","lat":61.5,"lng":9.0,"iso":"578","l":"norvegia","sch":1},{"id":"nuova-zelanda","name":"Nuova Zelanda","lat":-41.5,"lng":173,"iso":"554","v":"nuova-zelanda","l":"nuova-zelanda"},{"id":"oman","name":"Oman","lat":20.58,"lng":56.09,"iso":"512","v":"oman","l":"oman"},{"id":"paesi-bassi","name":"Paesi Bassi","lat":52.28,"lng":5.64,"iso":"528","l":"paesi-bassi","sch":1},{"id":"pakistan","name":"Pakistan","lat":29.95,"lng":69.34,"iso":"586","v":"pakistan","l":"pakistan"},{"id":"palestina","name":"Palestina","lat":31.9,"lng":35.3,"iso":"275","v":"palestina","l":"palestina"},{"id":"panama","name":"Panama","lat":8.52,"lng":-80.11,"iso":"591","l":"panama"},{"id":"papua-nuova-guinea","name":"Papua Nuova Guinea","lat":-6.5,"lng":145,"iso":"598","v":"papua-nuova-guinea","l":"papua-nuova-guinea"},{"id":"paraguay","name":"Paraguay","lat":-23.23,"lng":-58.4,"iso":"600","v":"paraguay","l":"paraguay"},{"id":"peru","name":"Perù","lat":-9.15,"lng":-74.38,"iso":"604","v":"peru","l":"peru"},{"id":"polonia","name":"Polonia","lat":52.13,"lng":19.39,"iso":"616","l":"polonia","sch":1},{"id":"portogallo","name":"Portogallo","lat":39.68,"lng":-7.98,"iso":"620","l":"portogallo","sch":1},{"id":"qatar","name":"Qatar","lat":25.3,"lng":51.2,"iso":"634","v":"qatar","l":"qatar"},{"id":"repubblica-democratica-del-congo","name":"Rep. Democratica del Congo","lat":-2.88,"lng":23.64,"iso":"180","v":"repubblica-democratica-del-congo","l":"repubblica-democratica-del-congo"},{"id":"repubblica-ceca","name":"Repubblica Ceca","lat":49.73,"lng":15.31,"iso":"203","l":"repubblica-ceca","sch":1},{"id":"repubblica-centrafricana","name":"Repubblica Centrafricana","lat":6.57,"lng":20.47,"iso":"140","v":"repubblica-centrafricana","l":"centrafrica"},{"id":"repubblica-dominicana","name":"Repubblica Dominicana","lat":18.89,"lng":-70.51,"iso":"214","v":"repubblica-dominicana","l":"repubblica-dominicana"},{"id":"romania","name":"Romania","lat":45.85,"lng":24.97,"iso":"642","l":"romania","sch":1},{"id":"ruanda","name":"Ruanda","lat":-1.99,"lng":29.92,"iso":"646","v":"ruanda"},{"id":"russia","name":"Russia","lat":61.5,"lng":96,"iso":"643","v":"russia","l":"russia"},{"id":"saint-kitts-e-nevis","name":"Saint Kitts e Nevis","lat":17.33,"lng":-62.75,"iso":"659","v":"saint-kitts-e-nevis"},{"id":"samoa","name":"Samoa","lat":-13.63,"lng":-172.44,"iso":"882","l":"samoa"},{"id":"san-marino","name":"San Marino","lat":43.94,"lng":12.46,"iso":"674","l":"san-marino"},{"id":"senegal","name":"Senegal","lat":14.37,"lng":-14.47,"iso":"686","v":"senegal","l":"senegal"},{"id":"serbia","name":"Serbia","lat":44.22,"lng":20.79,"iso":"688","l":"serbia"},{"id":"seychelles","name":"Seychelles","lat":-4.66,"lng":55.48,"iso":"690","v":"seychelles","l":"seychelle"},{"id":"sierra-leone","name":"Sierra Leone","lat":8.57,"lng":-11.79,"iso":"694","v":"sierra-leone","l":"sierra-leone"},{"id":"singapore","name":"Singapore","lat":1.35,"lng":103.8,"iso":"702","v":"singapore","l":"singapore"},{"id":"siria","name":"Siria","lat":35.03,"lng":38.51,"iso":"760","v":"siria","l":"siria"},{"id":"slovacchia","name":"Slovacchia","lat":48.71,"lng":19.48,"iso":"703","l":"slovacchia","sch":1},{"id":"slovenia","name":"Slovenia","lat":46.12,"lng":14.8,"iso":"705","l":"slovenia","sch":1},{"id":"somalia","name":"Somalia","lat":4.75,"lng":45.71,"iso":"706","v":"somalia","l":"somalia"},{"id":"spagna","name":"Spagna","lat":40.4,"lng":-3.56,"iso":"724","l":"spagna","sch":1},{"id":"sri-lanka","name":"Sri Lanka","lat":7.61,"lng":80.7,"iso":"144","v":"sri-lanka","l":"sri-lanka"},{"id":"stati-uniti-usa","name":"Stati Uniti","lat":39.5,"lng":-98.4,"iso":"840","v":"stati-uniti-usa","l":"stati-uniti"},{"id":"sud-sudan","name":"Sud Sudan","lat":7.31,"lng":30.25,"iso":"728","v":"sud-sudan","l":"sud-sudan"},{"id":"sudafrica","name":"Sudafrica","lat":-29.01,"lng":25.16,"iso":"710","v":"sudafrica","l":"sudafrica"},{"id":"sudan","name":"Sudan","lat":15.99,"lng":29.94,"iso":"729","v":"sudan","l":"sudan"},{"id":"svezia","name":"Svezia","lat":62.83,"lng":16.73,"iso":"752","l":"svezia","sch":1},{"id":"svizzera","name":"Svizzera","lat":46.8,"lng":8.21,"iso":"756","l":"svizzera","sch":1},{"id":"sao-tome-e-principe","name":"São Tomé e Príncipe","lat":0.24,"lng":6.61,"iso":"678","v":"sao-tome-e-principe","l":"sao-tome-e-principe"},{"id":"taiwan","name":"Taiwan","lat":23.75,"lng":120.96,"iso":"158","v":"taiwan","l":"taiwan"},{"id":"tajikistan","name":"Tajikistan","lat":38.53,"lng":71.01,"iso":"762","v":"tajikistan","l":"tajikistan"},{"id":"tanzania","name":"Tanzania","lat":-6.28,"lng":34.8,"iso":"834","v":"tanzania","l":"tanzania"},{"id":"thailandia","name":"Thailandia","lat":15.13,"lng":101.01,"iso":"764","v":"thailandia","l":"thailandia"},{"id":"tibet","name":"Tibet","lat":31.0,"lng":88.0,"v":"tibet","l":"tibet"},{"id":"togo","name":"Togo","lat":8.53,"lng":0.96,"iso":"768","v":"togo"},{"id":"trinidad","name":"Trinidad e Tobago","lat":10.42,"lng":-61.29,"iso":"780","v":"trinidad"},{"id":"tunisia","name":"Tunisia","lat":34.12,"lng":9.55,"iso":"788","v":"tunisia","l":"tunisia"},{"id":"turchia","name":"Turchia","lat":38.99,"lng":35.42,"iso":"792","v":"turchia","l":"turchia"},{"id":"turkmenistan","name":"Turkmenistan","lat":39.12,"lng":59.37,"iso":"795","v":"turkmenistan","l":"turkmenistan"},{"id":"ucraina","name":"Ucraina","lat":49.16,"lng":31.25,"iso":"804","v":"ucraina","l":"ucraina-2"},{"id":"uganda","name":"Uganda","lat":1.27,"lng":32.37,"iso":"800","v":"uganda","l":"uganda"},{"id":"ungheria","name":"Ungheria","lat":47.16,"lng":19.4,"iso":"348","l":"ungheria","sch":1},{"id":"uruguay","name":"Uruguay","lat":-32.8,"lng":-56.02,"iso":"858","l":"uruguay"},{"id":"uzbekistan","name":"Uzbekistan","lat":41.76,"lng":63.13,"iso":"860","v":"uzbekistan","l":"uzbekistan"},{"id":"venezuela","name":"Venezuela","lat":7.12,"lng":-66.19,"iso":"862","l":"venezuela"},{"id":"vietnam","name":"Vietnam","lat":16.0,"lng":107.8,"iso":"704","v":"vietnam","l":"vietnam"},{"id":"yemen","name":"Yemen","lat":15.94,"lng":47.54,"iso":"887","v":"yemen","l":"yemen"},{"id":"zambia","name":"Zambia","lat":-13.46,"lng":27.77,"iso":"894","v":"zambia","l":"zambia"},{"id":"zimbabwe","name":"Zimbabwe","lat":-19,"lng":29.85,"iso":"716","v":"zimbabwe","l":"zimbabwe"}];
+const EXTRAS=[{id:'x-italo-araba',name:'Camera di Commercio Italo Araba',l:'camera-di-commercio-italo-araba',extra:1},{id:'x-italo-libica',name:'Camera di Commercio Italo-Libica',l:'camera-di-commercio-italo-libica',extra:1}];
+const VPATH=s=>'/visti-su-passaporti-e-visti-elettronici/'+s+'/',LPATH=s=>'/legalizzazione-documenti/'+s+'/';
+// Copia di riserva usata quando l'app non riesce a leggere il sito (anteprima o primo avvio offline).
+// Campi rapidi: nell'app pubblicata arrivano dalle caselle ACF di ogni pagina (campo "acf" delle API di WordPress).
+// QF descrive le caselle; QUICK contiene una bozza ricavata dalle pagine del sito, da far verificare all'agenzia.
+const QF={dm_visto_turismo:'Visto per turismo',dm_soggiorno:'Soggiorno',dm_tempi:'Tempi',dm_passaporto:'Passaporto',dm_note:'Da sapere',dm_legalizzazione:'Legalizzazione',dm_tempi_leg:'Tempi'};
+const VT=[['Non serve','#38a169'],['Autorizzazione elettronica','#1aa6b7'],['e-Visa','#efb513'],['Visto all’arrivo','#f08a24'],['Visto consolare','#d64545']];
+const VT_NONE='#f3dfa2',VT_COL=Object.fromEntries(VT);
+const QUICK={};
+const SNAPSHOT={};
+// tipo di visto per colorare la mappa: dal sito (live) o dalla bozza
+let VISA=Object.fromEntries(Object.entries(QUICK).filter(([k,q])=>q.v?.dm_visto_turismo).map(([k,q])=>[k,q.v.dm_visto_turismo]));
+let filt=null;
+const LIVE=!/claude|anthropic/.test(location.hostname);
+const API=SITE+'/wp-json/wp/v2/pages';
+const UTM='utm_source=dalu-mapp&utm_medium=app&utm_campaign=linkedin-gift';
+const withUtm=u=>u+(u.includes('?')?'&':'?')+UTM;
+
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate=d=>{if(!d)return '';const t=new Date(d.length<=10?d+'T12:00:00':d);return t.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})};
+const isMobile=()=>innerWidth<760;
+const byId=Object.fromEntries([...COUNTRIES,...EXTRAS].map(c=>[c.id,c]));
+const isoSet=new Map(COUNTRIES.filter(c=>c.iso).map(c=>[c.iso,c]));
+const setStep=(t,p)=>{$('#step').textContent=t;$('#barI').style.width=p+'%'};
+
+/* ---------- sanitizer: pagine WordPress/Elementor -> HTML pulito ---------- */
+const OK=new Set(['P','UL','OL','LI','STRONG','B','EM','I','BR','H1','H2','H3','H4','H5','H6','A','TABLE','TBODY','TR','TD','TH']);
+function clean(html){
+ const doc=new DOMParser().parseFromString(html,'text/html');
+ doc.querySelectorAll('script,style,form,iframe,img,svg,button,noscript').forEach(n=>n.remove());
+ // pagine del sito: si tiene solo il testo della scheda (.dalu-prose), non intestazione, navigazione, box "Cerca un altro Paese" e pulsanti
+ let roots=[...doc.querySelectorAll('.dalu-prose')];
+ if(!roots.length){const a=doc.querySelector('.dalu-article');if(a){a.querySelectorAll('.dalu-country-tool,.dalu-cta-band,.dalu-aside').forEach(n=>n.remove());roots=[a]}}
+ if(!roots.length){doc.querySelectorAll('.dalu-hero,.dalu-aside,.dalu-country-tool,.dalu-cta-band').forEach(n=>n.remove());roots=[doc.body]}
+ const walk=(src,dst)=>{for(const n of src.childNodes){
+  if(n.nodeType===3){const t=n.textContent;if(t.trim())dst.appendChild(document.createTextNode(t));continue}
+  if(n.nodeType!==1)continue;
+  if(OK.has(n.tagName)){let tag=n.tagName;if(/^H[1-6]$/.test(tag))tag='H4';const e=document.createElement(tag);
+   if(tag==='A'){let u=null;try{u=new URL(n.getAttribute('href')||'',SITE+'/')}catch(x){}
+    if(u&&u.protocol==='https:'){e.href=u.href;e.target='_blank';e.rel='noopener'}else{walk(n,dst);continue}}
+   walk(n,e);if(e.textContent.trim()||tag==='BR')dst.appendChild(e)}
+  else walk(n,dst)}};
+ const out=document.createElement('div');out.className='site';for(const r of roots)walk(r,out);
+ return [{t:'Dalla pagina del sito',node:out}];
+}
+const inflight=new Map();
+// visti e legalizzazioni spesso hanno lo stesso slug: una sola richiesta per entrambe
+function getSlug(slug,force){const k=slug+(force?'!':'');if(!inflight.has(k)){const p=fetch(`${API}?slug=${encodeURIComponent(slug)}&_fields=content,modified,link,acf`+(force?'&_='+Date.now():''),{cache:force?'no-store':'default'}).then(r=>{if(!r.ok)throw 0;return r.json()});inflight.set(k,p);p.finally(()=>setTimeout(()=>inflight.delete(k),2000)).catch(()=>{})}return inflight.get(k)}
+async function fetchPage(slug,path,force=false){
+ const key='dm-'+path;
+ if(LIVE){try{const all=await getSlug(slug,force);
+   // di solito la pagina sta sotto la sua sezione; se il sito l'ha messa altrove (es. Afghanistan legalizzazioni) si prende quella fuori dall'altra sezione
+   const other=path.startsWith('/legalizzazione')?'/visti-su-passaporti':'/legalizzazione-documenti';
+   const p=all.find(x=>(x.link||'').includes(path))||all.find(x=>!(x.link||'').includes(other)&&!(x.link||'').includes(path.split('/')[1]+'/'+slug+'-'));if(!p)throw 0;
+   const d={modified:p.modified,link:p.link,html:p.content.rendered,acf:p.acf||null};store.set(key,d);return d}
+  catch(e){const c=store.get(key);if(c)return{...c,stale:true}}}
+ return null;
+}
+async function loadCountry(c,force=false){
+ const snap=SNAPSHOT[c.id]||{};const out=[];
+ const q=QUICK[c.id]||{};
+ if(c.v){let d=await fetchPage(c.v,VPATH(c.v),force)||snap.v||null;if(!d?.acf&&q.v)d={...(d||{}),acf:q.v,draft:1};out.push({t:'Visti',link:SITE+VPATH(c.v),d})}
+ if(c.l){let d=await fetchPage(c.l,LPATH(c.l),force)||snap.l||null;if(!d?.acf&&q.l)d={...(d||{}),acf:q.l,draft:1};out.push({t:'Legalizzazioni',link:SITE+LPATH(c.l),d})}
+ if(LIVE&&c.v){const v=out[0]?.d?.acf?.dm_visto_turismo;if(v&&VISA[c.id]!==v){VISA[c.id]=v;recolor()}}
+ return out;
+}
+
+/* ---------- panel ---------- */
+const panel=$('#panel'),pb=$('#pb');let selId=null;
+function closePanel(){panel.classList.remove('on');document.body.classList.remove('pop');selId=null;}
+const covers=c=>c.extra?'Legalizzazioni':[c.v&&'Visti',c.l&&'Legalizzazioni'].filter(Boolean).join(' · ');
+async function openCountry(c,{fly=true,force=false}={}){
+ selId=c.id;hideHint();
+ $('#pk').textContent=covers(c);$('#pt').textContent=c.name;$('#pm').textContent='Carico i dati dal sito…';
+ pb.innerHTML='<div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:60%"></div>';
+ panel.classList.add('on');document.body.classList.add('pop');
+ if(fly&&!c.extra)flyTo(c);
+ const secs=await loadCountry(c,force);if(selId!==c.id)return;
+ const dates=secs.map(s=>s.d?.modified).filter(Boolean).sort();
+ $('#pm').textContent=dates.length?'Aggiornato: '+fmtDate(dates[dates.length-1])+(secs.some(s=>s.d?.stale)?' · offline':''):'Fonte: agenziavistidalu.it';
+ pb.innerHTML='';
+ const warn=document.createElement('div');warn.className='warn';warn.setAttribute('role','note');
+ warn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z" fill="currentColor"/><path d="M12 9v5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="1.3" fill="#fff"/></svg><div><strong>Importante</strong><p>Quest\u2019app scarica sempre la versione aggiornata ogni volta che si apre una scheda. Tuttavia, se la scheda \u00e8 rimasta aperta a lungo o la connessione era assente, potresti vedere una versione precedente: tocca il tasto qui sotto per scaricare subito l\u2019ultima.</p><button class="upd" type="button">AGGIORNA I CONTENUTI</button><p class="upd-msg" aria-live="polite"></p><p class="warn2">Le condizioni d\u2019ingresso possono cambiare anche all\u2019ultimo momento: prima della partenza verifica sempre con l\u2019agenzia. Fonte: agenziavistidalu.it.</p></div>';
+ warn.querySelector('.upd').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.classList.add('busy');b.textContent='AGGIORNAMENTO IN CORSO\u2026';
+  if(!LIVE){await new Promise(r=>setTimeout(r,500));b.disabled=false;b.classList.remove('busy');b.textContent='AGGIORNA I CONTENUTI';
+   warn.querySelector('.upd-msg').textContent='In questa anteprima l\u2019app non pu\u00f2 collegarsi al sito. Una volta pubblicata, questo tasto scarica subito l\u2019ultima versione delle pagine.';return}
+  await openCountry(c,{fly:false,force:true});
+  const m=pb.querySelector('.upd-msg');if(m)m.textContent=navigator.onLine?'Contenuti aggiornati alle '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+'.':'Sei offline: riprova quando torna la connessione.'};
+ pb.appendChild(warn);
+ if(c.sch){const n=document.createElement('p');n.className='empty fine';n.textContent='Paese dell’area Schengen: qui trovi solo la legalizzazione dei documenti.';pb.appendChild(n)}
+ for(const s of secs){
+  const sec=document.createElement('section');sec.className='sec';
+  sec.innerHTML=`<h3><i></i>${esc(s.t)}</h3>`;
+  const d=s.d;
+  if(d){
+   const facts=d.acf?Object.keys(QF).filter(k=>typeof d.acf[k]==='string'&&d.acf[k].trim()).map(k=>[QF[k],d.acf[k],k==='dm_visto_turismo'||k==='dm_legalizzazione',k==='dm_visto_turismo'?VT_COL[d.acf[k]]:null]):[];
+   if(facts.length){const ch=document.createElement('div');ch.className='chips';ch.innerHTML=facts.map(([k,v,y,col])=>`<div class="chip${y?' y':''}"${col?` style="--cc:${col}"`:''}><span>${esc(k)}</span><b>${col?'<i class="sw"></i>':''}${esc(v)}</b></div>`).join('');sec.appendChild(ch);
+    if(d.draft){const n=document.createElement('p');n.className='fine';n.textContent='Riquadri in bozza, ricavati dalla pagina del sito: da verificare.';sec.appendChild(n)}}
+   if(!d.html){const p=document.createElement('p');p.className='fine';p.textContent=LIVE?'Testo non disponibile: apri la pagina sul sito.':'Nell\u2019app pubblicata qui sotto comparir\u00e0 anche il testo completo della pagina del sito.';sec.appendChild(p)}
+   if(d.html)for(const g of clean(d.html)){if(g.t!=='Dalla pagina del sito'&&g.t!==s.t){const h=document.createElement('h4');h.textContent=g.t;sec.appendChild(h)}sec.appendChild(g.node)}
+   if(d.modified&&secs.length>1){const m=document.createElement('p');m.className='fine';m.textContent='Pagina aggiornata: '+fmtDate(d.modified);sec.appendChild(m)}
+  }else{const p=document.createElement('p');p.className='fine';p.textContent=LIVE?'Non riesco a leggere questa pagina adesso. Aprila sul sito.':'Nell’app pubblicata qui comparirà il testo della pagina del sito, sempre aggiornato.';sec.appendChild(p)}
+  const a=document.createElement('a');a.className='cta';a.href=withUtm(s.d?.link||s.link);a.target='_blank';a.rel='noopener';a.textContent=s.t==='Visti'?'Pagina Visti e richiesta assistenza':'Pagina Legalizzazioni e richiesta assistenza';sec.appendChild(a);
+  pb.appendChild(sec);
+ }
+ if(!force)pb.scrollTop=0;
+}
+$('#px').onclick=closePanel;$('#scrim').onclick=closePanel;
+addEventListener('keydown',e=>{if(e.key==='Escape'){closePanel();$('#sugg').classList.remove('on')}});
+{let y0=null;panel.addEventListener('touchstart',e=>{if(pb.scrollTop<=0)y0=e.touches[0].clientY},{passive:true});
+ panel.addEventListener('touchmove',e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;if(dy>0)panel.style.transform=`translateY(${dy}px)`},{passive:true});
+ panel.addEventListener('touchend',e=>{if(y0===null)return;const dy=e.changedTouches[0].clientY-y0;panel.style.transform='';y0=null;if(dy>90)closePanel()});}
+
+/* ---------- list & search ---------- */
+const sorted=[...COUNTRIES].sort((a,b)=>a.name.localeCompare(b.name,'it'));
+const searchable=[...sorted,...EXTRAS];
+function showList(items,title,withExtra=false){
+ selId=null;$('#pk').textContent=items.length+' Paesi';$('#pt').textContent=title;$('#pm').textContent='Scegli un Paese per aprire la scheda';
+ const row=c=>`<button data-id="${c.id}"><span>${esc(c.name)}</span><small>${covers(c)}</small></button>`;
+ pb.innerHTML=(withExtra?'<h3 class="lh">Extra</h3><div class="list">'+EXTRAS.map(row).join('')+'</div><h3 class="lh">Paesi</h3>':'')+'<div class="list">'+items.map(row).join('')+'</div>';
+ panel.classList.add('on');document.body.classList.add('pop');pb.scrollTop=0;
+}
+pb.addEventListener('click',e=>{const b=e.target.closest('.list button');if(b)openCountry(byId[b.dataset.id])});
+$('#listBtn').onclick=()=>showList(sorted,'Tutti i Paesi',true);
+const q=$('#q'),sugg=$('#sugg');let act=-1,hits=[];
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function renderSugg(){const v=norm(q.value.trim());hits=v?searchable.filter(c=>norm(c.name).includes(v)):[];act=hits.length?0:-1;
+ sugg.innerHTML=hits.length?hits.map((c,i)=>`<li><button data-id="${c.id}" class="${i===act?'act':''}" role="option">${esc(c.name)}<small>${c.extra?'Extra':'Apri'}</small></button></li>`).join(''):(v?'<li style="padding:12px;color:var(--soft)">Nessun Paese trovato tra quelli coperti</li>':'');
+ sugg.classList.toggle('on',!!v)}
+q.addEventListener('input',renderSugg);
+q.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!hits.length)return;act=(act+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;[...sugg.querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('act',i===act))}
+ if(e.key==='Enter'&&hits[act]){pick(hits[act])}});
+sugg.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(byId[b.dataset.id])});
+function pick(c){q.value='';sugg.classList.remove('on');q.blur();openCountry(c)}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search'))sugg.classList.remove('on')});
+
+/* ---------- hint & coach ---------- */
+const hint=$('#hint');function hideHint(){hint.style.opacity=0;setTimeout(()=>hint.remove(),400)}
+const COACH=[
+ {t:'Gira e ingrandisci il mondo',p:'Trascina per ruotare il globo. Per lo zoom pizzica con due dita oppure usa i pulsanti + e −.',
+  s:'<svg class="ill" viewBox="0 0 300 120"><circle cx="150" cy="62" r="50" fill="#056ced"/><path d="M118 48c10-8 22-6 28 2s20 4 24-4 18 2 16 14-14 10-22 18-26 2-30-6-22-6-16-24z" fill="#e8f2f6"/><circle cx="232" cy="40" r="16" fill="none" stroke="#efb513" stroke-width="4"/><path d="M226 40h12M232 34v12" stroke="#efb513" stroke-width="4" stroke-linecap="round"/><circle cx="232" cy="84" r="16" fill="none" stroke="#efb513" stroke-width="4"/><path d="M226 84h12" stroke="#efb513" stroke-width="4" stroke-linecap="round"/></svg>'},
+ {t:'Tocca un Paese giallo',p:'I Paesi coperti hanno un segnaposto giallo. Quando sono vicini si raggruppano in un cerchio con il numero: toccalo e scegli dall’elenco.',
+  s:'<svg class="ill" viewBox="0 0 300 120"><rect x="40" y="20" width="220" height="80" rx="16" fill="#d4e7f2"/><path d="M70 30h90l20 30-30 30H80z" fill="#efb513"/><circle cx="110" cy="60" r="15" fill="#fff" stroke="#246676" stroke-width="4"/><text x="110" y="65" text-anchor="middle" font-size="14" font-weight="700" fill="#246676">4</text><circle cx="190" cy="52" r="9" fill="#246676" stroke="#fff" stroke-width="3"/><rect x="202" y="43" width="44" height="18" rx="9" fill="#fff"/></svg>'},
+ {t:'Sempre aggiornata',p:'Le schede arrivano dalle pagine di agenziavistidalu.it, con la data dell’ultimo aggiornamento. Da ogni scheda puoi chiedere assistenza a DALU.',
+  s:'<svg class="ill" viewBox="0 0 300 120"><rect x="80" y="16" width="140" height="90" rx="12" fill="#fff" stroke="#d5e3e9" stroke-width="2"/><rect x="96" y="32" width="80" height="10" rx="5" fill="#246676"/><rect x="96" y="52" width="108" height="8" rx="4" fill="#d5e3e9"/><rect x="96" y="66" width="92" height="8" rx="4" fill="#d5e3e9"/><rect x="96" y="82" width="70" height="14" rx="7" fill="#056ced"/><circle cx="222" cy="22" r="14" fill="#efb513"/><path d="M215 22l5 5 9-10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'}];
+let ci=0;
+function coach(i){ci=i;const c=COACH[i];$('#cill').innerHTML=c.s;$('#ch').textContent=c.t;$('#cp').textContent=c.p;
+ [...$('#cd').children].forEach((d,j)=>d.classList.toggle('on',j===i));$('#cn').textContent=i===COACH.length-1?'Inizia':'Avanti';$('#coach').classList.add('on');$('#cn').focus()}
+const endCoach=()=>{$('#coach').classList.remove('on');store.set('dm-coach',1)};
+$('#cn').onclick=()=>ci<COACH.length-1?coach(ci+1):endCoach();$('#cs').onclick=endCoach;$('#helpBtn').onclick=()=>coach(0);
+
+/* ---------- offline ---------- */
+const offUpd=()=>$('#off').classList.toggle('on',!navigator.onLine);addEventListener('online',offUpd);addEventListener('offline',offUpd);
+
+/* ---------- legenda e filtri ---------- */
+function renderLegend(){
+ const n=k=>COUNTRIES.filter(c=>catOf(c)===k).length;
+ const rows=[...VT.map(([k,col])=>[k,col,k]),['Da compilare',VT_NONE,'none'],['Solo legalizzazioni','#b9dbe0','leg']].filter(r=>n(r[2]));
+ $('#lgB').innerHTML='<h4>Visto per turismo (italiani)</h4>'+rows.map(([t,col,k])=>`<button class="lg-r" data-k="${esc(k)}" aria-pressed="${filt===k}"><i style="background:${col}"></i>${esc(t)}<small>${n(k)}</small></button>`).join('')+(filt?'<button class="lg-r" data-k="">Mostra tutti</button>':'')+'<p class="lg-n">Tocca una voce per filtrare la mappa.</p>';
+}
+$('#lgB').addEventListener('click',e=>{const b=e.target.closest('.lg-r');if(!b)return;const k=b.dataset.k;filt=!k||filt===k?null:k;recolor();
+ if(filt){const m=sorted.filter(c=>catOf(c)===filt);const lab=b.textContent.replace(/\d+$/,'').trim();if(isMobile()){$('#legend').classList.remove('open');document.body.classList.remove('lgopen')}showList(m,lab)}});
+$('#lgT').onclick=()=>{const l=$('#legend');l.classList.toggle('open');document.body.classList.toggle('lgopen',l.classList.contains('open'));$('#lgT').setAttribute('aria-expanded',l.classList.contains('open'))};
+// nell'app pubblicata: carica i tipi di visto di tutti i Paesi in una sola volta
+async function loadVisaTypes(){if(!LIVE)return;
+ const cache=store.get('dm-visa');if(cache){VISA=cache.v||{};recolor();if(Date.now()-cache.t<864e5)return}
+ try{
+  // prova leggera: se le pagine non hanno ancora i campi rapidi, non scarica nient'altro
+  const r0=await fetch(`${API}?parent=1255&per_page=1&_fields=slug,acf`);if(!r0.ok)return;const a0=await r0.json();
+  if(!a0[0]?.acf||!('dm_visto_turismo' in a0[0].acf)){store.set('dm-visa',{t:Date.now(),v:{}});return}
+  const all={};for(let p=1;p<=3;p++){const r=await fetch(`${API}?parent=1255&per_page=100&page=${p}&_fields=slug,acf`);if(!r.ok)break;const a=await r.json();
+   for(const x of a){const v=x.acf?.dm_visto_turismo;const c=COUNTRIES.find(c=>c.v===x.slug);if(c&&v)all[c.id]=v}if(a.length<100)break}
+  VISA=all;store.set('dm-visa',{t:Date.now(),v:all})}catch(e){}
+ recolor()}
+
+/* ---------- globe ---------- */
+const el=$('#globe'),pinsEl=$('#pins'),tip=$('#tip');
+const dark=()=>document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+const START={lat:28,lng:10,altitude:isMobile()?3.1:2.3};
+const MIN_ALT=0.18,MAX_ALT=4;
+let world,feats=[],hoverF=null;
+
+const catOf=c=>VISA[c.id]||(c.v?'none':'leg');
+const colOf=c=>{const k=catOf(c);return VT_COL[k]||(k==='leg'?'#b9dbe0':VT_NONE)};
+const inFilt=c=>!filt||catOf(c)===filt;
+function polyColor(f){const c=isoSet.get(f.id);if(c){if(c.id===selId)return '#056ced';if(!inFilt(c))return dark()?'#35606b':'#e6eef2';return f===hoverF?'#ffe27a':colOf(c)}return dark()?'#2c5a66':'#f4f9fb'}
+function recolor(){if(world)world.polygonCapColor(polyColor);renderLegend()}
+function flyTo(c){const alt=['russia','canada','stati-uniti-usa','brasile','cina','australia','india','kazakistan','argentina','algeria','repubblica-democratica-del-congo','arabia-saudita','messico','indonesia'].includes(c.id)?1.5:0.75;
+ const off=isMobile()&&panel.classList.contains("on")?alt*16:0;
+ world.pointOfView({lat:c.lat-off,lng:c.lng,altitude:alt},900)}
+function zoomBy(f){const p=world.pointOfView();world.pointOfView({altitude:Math.min(MAX_ALT,Math.max(MIN_ALT,p.altitude*f))},350)}
+$('#zin').onclick=()=>zoomBy(0.6);$('#zout').onclick=()=>zoomBy(1.6);
+$('#home').onclick=()=>{closePanel();world.pointOfView({...START,altitude:isMobile()?3.1:2.3},900)};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='+'||e.key==='=')zoomBy(0.6);if(e.key==='-')zoomBy(1.6)});
+
+/* pin layer with screen-space clustering */
+const pool=[];
+// i Paesi grandi si toccano direttamente sul territorio: da lontano niente segnaposto, meno affollamento
+const bigIso=new Set(['643','124','840','076','156','036','356','398','032','012','180','682','484','360','434','818','729','148','562','466','024','231','710','496','364','706','478','566','604','068','716','894','508','834','404','566','218','152','170','862','800','508','516','120','804','792','586','004','860']);
+function pinEl(i){if(!pool[i]){const b=document.createElement('button');b.className='pin';b.innerHTML='<span class="dot"></span><span class="lb"></span>';
+ b.addEventListener('click',()=>{const ids=b.dataset.ids.split(',');if(ids.length===1)openCountry(byId[ids[0]]);
+  else{const cs=ids.map(id=>byId[id]);const lat=cs.reduce((a,c)=>a+c.lat,0)/cs.length,lng=cs.reduce((a,c)=>a+c.lng,0)/cs.length;
+   const p=world.pointOfView();const spread=Math.max(...cs.map(c=>Math.hypot(c.lat-lat,(c.lng-lng)*Math.cos(lat*Math.PI/180))));
+   const alt=Math.max(MIN_ALT,Math.min(p.altitude*0.5,spread*(isMobile()?0.16:0.09)));world.pointOfView({lat:lat-(isMobile()?alt*16:0),lng,altitude:alt},800);
+   showList(cs.sort((a,b)=>a.name.localeCompare(b.name,'it')),'Paesi in questa zona')}});
+ pinsEl.appendChild(b);pool[i]=b}return pool[i]}
+function layoutPins(){
+ if(!world)return;
+ const cam=world.camera().position,cl=Math.hypot(cam.x,cam.y,cam.z),R=world.getGlobeRadius();
+ const placed=[];const far=world.pointOfView().altitude>1.4;document.body.classList.toggle('far',far);
+ for(const c of COUNTRIES){
+  if(!inFilt(c))continue;
+  if(c.iso&&far&&bigIso.has(c.iso))continue;
+  const p=world.getCoords(c.lat,c.lng,0.01);
+  if((p.x*cam.x+p.y*cam.y+p.z*cam.z)/cl<R*R/cl+R*0.08)continue; // dietro il globo
+  const s=world.getScreenCoords(c.lat,c.lng,0.01);
+  const w=far?30:34+c.name.length*7.2,h=30;
+  const box={x1:s.x-12,y1:s.y-h/2,x2:s.x-12+w,y2:s.y+h/2};
+  let hit=placed.find(g=>!(box.x2<g.box.x1||box.x1>g.box.x2||box.y2<g.box.y1||box.y1>g.box.y2)||Math.hypot(g.x-s.x,g.y-s.y)<34);
+  if(hit){hit.items.push(c);hit.pts.push(s);hit.box={x1:Math.min(hit.box.x1,hit.x-20),y1:hit.y-22,x2:hit.x+22,y2:hit.y+22}}
+  else placed.push({x:s.x,y:s.y,box,items:[c],pts:[s]});
+ }
+ // i gruppi stanno al centro dei loro Paesi, non sul primo
+ for(const g of placed)if(g.pts.length>1){g.x=g.pts.reduce((a,p)=>a+p.x,0)/g.pts.length;g.y=g.pts.reduce((a,p)=>a+p.y,0)/g.pts.length}
+ placed.forEach((g,i)=>{const b=pinEl(i);const ids=g.items.map(c=>c.id).join(',');
+  if(b.dataset.ids!==ids){b.dataset.ids=ids;const one=g.items.length===1;b.classList.toggle('cl',!one);
+   b.querySelector('.dot').textContent=one?'':g.items.length;b.querySelector('.lb').textContent=one?g.items[0].name:g.items.length+' Paesi';
+   b.setAttribute('aria-label',one?g.items[0].name:g.items.length+' Paesi: '+g.items.map(c=>c.name).join(', '))}
+  b.classList.toggle('sel',g.items.some(c=>c.id===selId));
+  if(g.items.length===1){const k=catOf(g.items[0]);b.querySelector('.dot').style.background=VT_COL[k]||''}
+  const r=b.classList.contains('cl')?19:13;
+  b.style.transform=`translate(${(g.x-r).toFixed(1)}px,${(g.y-22).toFixed(1)}px)`;b.style.display=''});
+ for(let i=placed.length;i<pool.length;i++)pool[i].style.display='none';
+}
+
+async function boot(){
+ setStep('Preparo il globo…',15);
+ if(!window.Globe||!window.topojson){setStep('Non riesco a caricare la mappa. Controlla la connessione e riapri l’app.',100);return}
+ world=Globe({animateIn:false})(el)
+  .backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereColor('#7fc3ff').atmosphereAltitude(0.16)
+  .showGraticules(true).width(innerWidth).height(innerHeight);
+ world.globeMaterial().color.set(dark()?'#0b4a7a':'#056ced');world.globeMaterial().shininess=6;
+ setStep('Disegno i Paesi…',45);
+ let topo;try{const r=await fetch('countries.json');topo=await r.json()}catch(e){setStep('Non riesco a caricare i confini dei Paesi.',100);return}
+ feats=topojson.feature(topo,topo.objects.countries).features;
+ world.polygonsData(feats).polygonCapColor(polyColor).polygonSideColor(()=>'rgba(0,30,60,.25)')
+  .polygonStrokeColor(f=>isoSet.has(f.id)?'#c98f00':(dark()?'#4d7d89':'#b8d1dc'))
+  .polygonAltitude(f=>isoSet.has(f.id)?0.014:0.006).polygonsTransitionDuration(200)
+  .onPolygonHover(f=>{hoverF=f&&isoSet.has(f.id)?f:null;el.style.cursor=hoverF?'pointer':'grab';world.polygonCapColor(polyColor)})
+  .onPolygonClick(f=>{const c=isoSet.get(f.id);if(c)openCountry(c)});
+ const ctr=world.controls();ctr.enableDamping=true;ctr.dampingFactor=0.12;ctr.zoomSpeed=0.9;
+ ctr.minDistance=R0()*(1+MIN_ALT);ctr.maxDistance=R0()*(1+MAX_ALT);
+ ctr.autoRotate=true;ctr.autoRotateSpeed=0.35;
+ const stopAuto=()=>{ctr.autoRotate=false};addEventListener('pointerdown',stopAuto,{once:true,capture:true});addEventListener('wheel',stopAuto,{once:true,capture:true});addEventListener('keydown',stopAuto,{once:true});
+ world.pointOfView(START,0);
+ setStep('Collego le schede di agenziavistidalu.it…',80);
+ // velocità di rotazione proporzionale allo zoom: più vicino = più preciso
+ const loop=()=>{const a=world.pointOfView().altitude;ctr.rotateSpeed=Math.max(0.12,Math.min(1,a*0.45));layoutPins();requestAnimationFrame(loop)};loop();
+ new ResizeObserver(()=>world.width(innerWidth).height(innerHeight)).observe(document.body);
+ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{world.globeMaterial().color.set(dark()?'#0b4a7a':'#056ced');world.polygonCapColor(polyColor)});
+ new MutationObserver(()=>{world.globeMaterial().color.set(dark()?'#0b4a7a':'#056ced');world.polygonCapColor(polyColor)}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ renderLegend();loadVisaTypes();
+ setStep('Pronto',100);
+ setTimeout(()=>{$('#splash').classList.add('off');if(!store.get('dm-coach'))setTimeout(()=>coach(0),500)},350);
+ offUpd();
+ // desktop tooltip
+ el.addEventListener('pointermove',e=>{if(hoverF&&e.pointerType==='mouse'){tip.textContent=isoSet.get(hoverF.id).name;tip.style.display='block';tip.style.left=e.clientX+14+'px';tip.style.top=e.clientY+14+'px'}else tip.style.display='none'});
+}
+const R0=()=>world.getGlobeRadius();
+// ridisegna i colori quando cambia la selezione
+const _open=openCountry;
+setInterval(()=>{if(world)world.polygonCapColor(polyColor)},400);
+boot();
+if('serviceWorker' in navigator&&LIVE)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
